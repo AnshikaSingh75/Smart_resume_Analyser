@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Resume Analyzer</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- pdf.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Decorative grid lines -->
+  <div class="grid-lines" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-mark">⬡</span>
+        <span class="logo-text">ResumeAI</span>
+      </div>
+      <nav class="header-nav">
+        <span class="nav-chip">v2.0</span>
+        <span class="nav-chip nav-chip--accent">Free Tool</span>
+      </nav>
+    </div>
+
+    <div class="hero">
+      <p class="hero-eyebrow">ATS Score Checker</p>
+      <h1 class="hero-title">
+        <span class="hero-line">Smart</span>
+        <span class="hero-line hero-line--outline">Resume</span>
+        <span class="hero-line">Analyzer</span>
+      </h1>
+      <p class="hero-sub">
+        Upload your PDF resume, paste a job description,<br />
+        and get an instant ATS keyword match report.
+      </p>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════ MAIN ════════════════════════════════ -->
+  <main class="main-content">
+
+    <!-- ── Step 1: Upload ── -->
+    <section class="step-card" id="step-upload">
+      <div class="step-number">01</div>
+      <div class="step-body">
+        <h2 class="step-title">Upload Resume</h2>
+        <p class="step-desc">PDF format only. Text must be selectable (not scanned).</p>
+
+        <label class="upload-zone" id="uploadZone" for="resumeInput">
+          <input type="file" id="resumeInput" accept=".pdf" hidden />
+          <div class="upload-icon-wrap">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" class="upload-svg">
+              <rect x="6" y="4" width="28" height="36" rx="3" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M34 4L42 12V40a3 3 0 01-3 3H15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M34 4v8h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M18 28l6-6 6 6M24 22v12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="upload-text">
+            <strong>Click to upload</strong> or drag & drop your PDF
+          </div>
+          <div class="upload-hint">Maximum file size: 10 MB</div>
+          <div class="upload-filename" id="uploadFilename"></div>
+        </label>
+      </div>
+    </section>
+
+    <!-- ── Step 2: Job Description ── -->
+    <section class="step-card" id="step-jd">
+      <div class="step-number">02</div>
+      <div class="step-body">
+        <h2 class="step-title">Job Description</h2>
+        <p class="step-desc">Paste the full JD — requirements, skills, responsibilities.</p>
+        <textarea
+          id="jobDescription"
+          class="jd-textarea"
+          placeholder="e.g. We are looking for a React developer with 3+ years experience in TypeScript, Node.js, REST APIs, CI/CD pipelines…"
+          spellcheck="false"
+        ></textarea>
+        <div class="char-count" id="charCount">0 characters</div>
+      </div>
+    </section>
+
+    <!-- ── Analyze Button ── -->
+    <div class="cta-row">
+      <button class="btn-analyze" id="analyzeBtn">
+        <span class="btn-label">Analyze Now</span>
+        <span class="btn-arrow">→</span>
+      </button>
+    </div>
+
+    <!-- ── Loading ── -->
+    <div class="loading-bar-wrap" id="loadingWrap" aria-hidden="true">
+      <div class="loading-bar-track">
+        <div class="loading-bar-fill" id="loadingBar"></div>
+      </div>
+      <p class="loading-text" id="loadingText">Reading PDF pages…</p>
+    </div>
+
+    <!-- ════════════════════ RESULTS (hidden initially) ════════════════════ -->
+    <section id="results" class="results-section" aria-live="polite">
+
+      <!-- Score Hero -->
+      <div class="score-hero">
+        <div class="score-ring-wrap">
+          <svg class="score-ring" viewBox="0 0 120 120">
+            <circle class="ring-bg"    cx="60" cy="60" r="52" />
+            <circle class="ring-fill"  cx="60" cy="60" r="52" id="ringFill" />
+          </svg>
+          <div class="score-inner">
+            <span class="score-value" id="scoreValue">0</span>
+            <span class="score-pct">%</span>
+          </div>
+        </div>
+        <div class="score-meta">
+          <h3 class="score-label">ATS Match Score</h3>
+          <div class="score-badge" id="scoreBadge"></div>
+          <p class="score-desc" id="scoreDesc"></p>
+        </div>
+      </div>
+
+      <!-- Alert Banner -->
+      <div id="alertBanner" class="alert-banner" role="alert"></div>
+
+      <!-- Suggestions -->
+      <div class="result-block" id="suggestionsBlock" style="display:none">
+        <h3 class="block-title">
+          <span class="block-icon">💡</span> Suggestions
+        </h3>
+        <ul class="suggestions-list" id="suggestionsList"></ul>
+      </div>
+
+      <!-- Two-column keyword grid -->
+      <div class="keywords-grid">
+
+        <div class="result-block keywords-block">
+          <h3 class="block-title">
+            <span class="block-icon kw-green">✓</span>
+            Matched Keywords
+            <span class="kw-count" id="matchedCount">0</span>
+          </h3>
+          <div class="tags-wrap" id="matchedTags"></div>
+        </div>
+
+        <div class="result-block keywords-block">
+          <h3 class="block-title">
+            <span class="block-icon kw-red">✗</span>
+            Missing Keywords
+            <span class="kw-count" id="missingCount">0</span>
+          </h3>
+          <div class="tags-wrap" id="missingTags"></div>
+        </div>
+
+      </div><!-- /.keywords-grid -->
+
+    </section><!-- /#results -->
+
+  </main>
+
+  <!-- Scripts (order matters) -->
+  <script src="pdf-parser.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
